@@ -69,34 +69,61 @@ if (heroArt && portraitTilt && !reduceMotion) {
   });
 }
 
-/* Interactive Hero Background Animation (Chain Reaction) */
+/* Interactive Hero Background Animation (PCB Circuit & Data Streams) */
 const hero = document.querySelector('.hero');
 const networkCanvas = document.querySelector('.hero-network');
 if (hero && networkCanvas) {
   const context = networkCanvas.getContext('2d');
   const pointer = { x: -1000, y: -1000, targetX: -1000, targetY: -1000, active: false };
-  let particles = [];
-  let streams = [];
+  let traces = [];
+  let codeStreams = [];
   let gridDots = [];
-  let pulses = [];
   let width = 0;
   let height = 0;
   let frame = 0;
 
-  const cubicAt = (p0, p1, p2, p3, t) => {
-    const u = 1 - t;
-    const tt = t * t;
-    const uu = u * u;
-    const uuu = uu * u;
-    const ttt = tt * t;
-    return {
-      x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
-      y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y
-    };
+  const CODE_TOKENS = ['0', '1', '0x', '::', '{}', '=>', 'AF', '7F', 'C#', 'DB', 'IO', '01'];
+
+  const traceLength = points => {
+    let total = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+      total += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
+    }
+    return total || 1;
+  };
+
+  const pointAlongTrace = (points, progress) => {
+    const lengths = [];
+    let total = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+      const len = Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
+      lengths.push(len);
+      total += len;
+    }
+    let left = Math.max(0, Math.min(1, progress)) * total;
+    for (let i = 0; i < lengths.length; i++) {
+      if (left <= lengths[i]) {
+        const t = lengths[i] ? left / lengths[i] : 0;
+        return {
+          x: points[i].x + (points[i + 1].x - points[i].x) * t,
+          y: points[i].y + (points[i + 1].y - points[i].y) * t
+        };
+      }
+      left -= lengths[i];
+    }
+    return points.at(-1);
+  };
+
+  const distanceToSeg = (p, a, b) => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lenSq = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
   };
 
   const layout = () => {
-    const gap = width < 620 ? 36 : 42;
+    const gap = width < 620 ? 38 : 44;
     gridDots = [];
     for (let x = gap * 0.5; x < width; x += gap) {
       for (let y = gap * 0.5; y < height; y += gap) {
@@ -104,55 +131,56 @@ if (hero && networkCanvas) {
       }
     }
 
-    const cols = width < 620 ? 7 : 12;
-    const rows = width < 620 ? 6 : 7;
-    const cellW = width / cols;
-    const cellH = height / rows;
-    particles = [];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const idx = r * cols + c;
-        const jx = (((idx * 37) % 100) / 100 - 0.5) * cellW * 0.65;
-        const jy = (((idx * 73) % 100) / 100 - 0.5) * cellH * 0.65;
-        particles.push({
-          x: (c + 0.5) * cellW + jx,
-          y: (r + 0.5) * cellH + jy,
-          vx: (idx % 2 === 0 ? 1 : -1) * (0.14 + (idx % 4) * 0.04),
-          vy: -0.14 - (idx % 3) * 0.05,
-          r: 1.25 + (idx % 3) * 0.6,
-          alpha: 0.22 + (idx % 4) * 0.07,
-          energy: 0,
-          cooldown: 0
+    /* Orthogonal + 45-degree chamfered PCB circuit bus traces */
+    const traceCount = width < 620 ? 8 : 16;
+    traces = [];
+    for (let i = 0; i < traceCount; i++) {
+      const horizontal = i % 3 !== 0;
+      if (horizontal) {
+        const y1 = ((i + 0.6) / traceCount) * height;
+        const dir = i % 2 === 0 ? 1 : -1;
+        const startX = dir > 0 ? -20 : width + 20;
+        const endX = dir > 0 ? width + 20 : -20;
+        const bend1 = width * (0.22 + ((i * 19) % 25) / 100);
+        const bend2 = width * (0.58 + ((i * 23) % 25) / 100);
+        const offset = (i % 2 === 0 ? 1 : -1) * (28 + (i % 3) * 18);
+        const points = dir > 0
+          ? [{ x: startX, y: y1 }, { x: bend1, y: y1 }, { x: bend1 + 26, y: y1 + offset }, { x: bend2, y: y1 + offset }, { x: bend2 + 26, y: y1 }, { x: endX, y: y1 }]
+          : [{ x: startX, y: y1 }, { x: bend2 + 26, y: y1 }, { x: bend2, y: y1 + offset }, { x: bend1 + 26, y: y1 + offset }, { x: bend1, y: y1 }, { x: endX, y: y1 }];
+        traces.push({
+          points,
+          speed: 0.00009 + (i % 4) * 0.000025,
+          phase: (i * 0.19) % 1,
+          via: { x: dir > 0 ? bend1 : bend2, y: y1 }
+        });
+      } else {
+        const x1 = ((i + 0.5) / traceCount) * width;
+        const yMid = height * (0.32 + ((i * 17) % 35) / 100);
+        const shift = (i % 2 === 0 ? 1 : -1) * 34;
+        const points = [
+          { x: x1, y: -20 },
+          { x: x1, y: yMid },
+          { x: x1 + shift, y: yMid + 34 },
+          { x: x1 + shift, y: height + 20 }
+        ];
+        traces.push({
+          points,
+          speed: 0.0001 + (i % 3) * 0.00003,
+          phase: (i * 0.27) % 1,
+          via: { x: x1, y: yMid }
         });
       }
     }
 
-    streams = [
-      {
-        p0: { x: -40, y: height * 0.78 },
-        p1: { x: width * 0.28, y: height * 0.52 },
-        p2: { x: width * 0.62, y: height * 0.88 },
-        p3: { x: width + 40, y: height * 0.34 },
-        speed: 0.00014,
-        phase: 0.05
-      },
-      {
-        p0: { x: -40, y: height * 0.22 },
-        p1: { x: width * 0.34, y: height * 0.08 },
-        p2: { x: width * 0.65, y: height * 0.48 },
-        p3: { x: width + 40, y: height * 0.18 },
-        speed: 0.00011,
-        phase: 0.42
-      },
-      {
-        p0: { x: width * 0.12, y: height + 30 },
-        p1: { x: width * 0.36, y: height * 0.64 },
-        p2: { x: width * 0.74, y: height * 0.58 },
-        p3: { x: width * 0.96, y: -30 },
-        speed: 0.00012,
-        phase: 0.74
-      }
-    ];
+    /* Subtle Vertical Binary / Hex Data-Stream Columns */
+    const colCount = width < 620 ? 10 : 22;
+    codeStreams = Array.from({ length: colCount }, (_, i) => ({
+      x: ((i + 0.5) / colCount) * width,
+      y: ((i * 83) % 100) / 100 * height,
+      speed: 0.35 + (i % 5) * 0.14,
+      len: 4 + (i % 4),
+      seed: i * 7
+    }));
   };
 
   const resizeNetwork = () => {
@@ -171,176 +199,114 @@ if (hero && networkCanvas) {
 
   const drawNetwork = time => {
     context.clearRect(0, 0, width, height);
-    pointer.x += (pointer.targetX - pointer.x) * 0.18;
-    pointer.y += (pointer.targetY - pointer.y) * 0.18;
+    pointer.x += (pointer.targetX - pointer.x) * 0.16;
+    pointer.y += (pointer.targetY - pointer.y) * 0.16;
 
-    /* 1. Soft Ambient Aurora + Pointer Spotlight */
-    const driftX = width * (0.68 + Math.sin(time * 0.00025) * 0.06);
-    const driftY = height * (0.45 + Math.cos(time * 0.0002) * 0.08);
-    const ambient = context.createRadialGradient(driftX, driftY, 10, driftX, driftY, Math.max(width, height) * 0.48);
-    ambient.addColorStop(0, 'rgba(255, 214, 10, 0.085)');
-    ambient.addColorStop(0.5, 'rgba(255, 214, 10, 0.025)');
+    /* 1. Ambient Processor Glow + Cursor Bus Spotlight */
+    const driftX = width * (0.7 + Math.sin(time * 0.00022) * 0.05);
+    const driftY = height * (0.46 + Math.cos(time * 0.00018) * 0.06);
+    const ambient = context.createRadialGradient(driftX, driftY, 10, driftX, driftY, Math.max(width, height) * 0.45);
+    ambient.addColorStop(0, 'rgba(255, 214, 10, 0.075)');
+    ambient.addColorStop(0.5, 'rgba(255, 214, 10, 0.02)');
     ambient.addColorStop(1, 'rgba(11, 11, 12, 0)');
     context.fillStyle = ambient;
     context.fillRect(0, 0, width, height);
 
     if (pointer.active) {
-      const spot = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 260);
-      spot.addColorStop(0, 'rgba(255, 214, 10, 0.14)');
+      const spot = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 240);
+      spot.addColorStop(0, 'rgba(255, 214, 10, 0.12)');
       spot.addColorStop(1, 'rgba(255, 214, 10, 0)');
       context.fillStyle = spot;
       context.fillRect(0, 0, width, height);
     }
 
-    /* 2. Reactive Architectural Dot Grid */
+    /* 2. Architectural Blueprint Dot Matrix */
     for (let i = 0; i < gridDots.length; i++) {
       const dot = gridDots[i];
       const dist = pointer.active ? Math.hypot(dot.x - pointer.x, dot.y - pointer.y) : 9999;
-      const influence = Math.max(0, 1 - dist / 170);
-
-      const radius = 0.85 + influence * 1.5;
+      const influence = Math.max(0, 1 - dist / 165);
       context.fillStyle = influence > 0.02
-        ? `rgba(255, 214, 10, ${0.1 + influence * 0.6})`
-        : 'rgba(245, 244, 237, 0.065)';
-      context.beginPath();
-      context.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
-      context.fill();
+        ? `rgba(255, 214, 10, ${0.09 + influence * 0.55})`
+        : 'rgba(245, 244, 237, 0.055)';
+      context.fillRect(dot.x - 0.8, dot.y - 0.8, 1.6 + influence * 1.4, 1.6 + influence * 1.4);
     }
 
-    /* 3. Smooth Cubic Bezier Signal Streams with Comet Trails */
-    streams.forEach(stream => {
-      context.beginPath();
-      context.moveTo(stream.p0.x, stream.p0.y);
-      context.bezierCurveTo(stream.p1.x, stream.p1.y, stream.p2.x, stream.p2.y, stream.p3.x, stream.p3.y);
-      context.strokeStyle = 'rgba(255, 214, 10, 0.09)';
-      context.lineWidth = 1;
-      context.stroke();
-
-      const headT = reduceMotion ? 0.55 : (time * stream.speed + stream.phase) % 1;
-      const tailSteps = 18;
-      for (let s = 0; s < tailSteps; s++) {
-        const t1 = Math.max(0, headT - s * 0.008);
-        const t2 = Math.max(0, headT - (s + 1) * 0.008);
-        if (t1 <= t2) continue;
-        const a = cubicAt(stream.p0, stream.p1, stream.p2, stream.p3, t1);
-        const b = cubicAt(stream.p0, stream.p1, stream.p2, stream.p3, t2);
-        const fade = 1 - s / tailSteps;
-        context.beginPath();
-        context.moveTo(a.x, a.y);
-        context.lineTo(b.x, b.y);
-        context.strokeStyle = `rgba(255, 214, 10, ${fade * 0.65})`;
-        context.lineWidth = 1.2 + fade * 1.4;
-        context.stroke();
-      }
-
-      const head = cubicAt(stream.p0, stream.p1, stream.p2, stream.p3, headT);
-      const glow = context.createRadialGradient(head.x, head.y, 0, head.x, head.y, 14);
-      glow.addColorStop(0, 'rgba(255, 214, 10, 0.9)');
-      glow.addColorStop(1, 'rgba(255, 214, 10, 0)');
-      context.fillStyle = glow;
-      context.beginPath();
-      context.arc(head.x, head.y, 14, 0, Math.PI * 2);
-      context.fill();
-    });
-
-    /* 4. Cascading Chain-Reaction Constellation Particles */
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
+    /* 3. Vertical Binary / Hex Code Streams */
+    context.font = '9px "DM Mono", monospace';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    for (let i = 0; i < codeStreams.length; i++) {
+      const col = codeStreams[i];
       if (!reduceMotion) {
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.y < -12) p.y = height + 12;
-        if (p.x < -12) p.x = width + 12;
-        if (p.x > width + 12) p.x = -12;
+        col.y += col.speed;
+        if (col.y - col.len * 18 > height) col.y = -20;
       }
-
-      if (p.cooldown > 0) p.cooldown--;
-      p.energy *= 0.955;
-
-      const nearMouse = pointer.active ? Math.max(0, 1 - Math.hypot(p.x - pointer.x, p.y - pointer.y) / 195) : 0;
-      if (nearMouse > 0.28 && p.cooldown === 0) {
-        p.energy = Math.max(p.energy, nearMouse);
+      for (let k = 0; k < col.len; k++) {
+        const cy = col.y - k * 18;
+        if (cy < -15 || cy > height + 15) continue;
+        const dist = pointer.active ? Math.hypot(col.x - pointer.x, cy - pointer.y) : 9999;
+        const near = Math.max(0, 1 - dist / 170);
+        const fade = (1 - k / col.len) * (0.11 + near * 0.55);
+        const token = CODE_TOKENS[(col.seed + k + Math.floor(time * 0.0012)) % CODE_TOKENS.length];
+        context.fillStyle = k === 0 || near > 0.25
+          ? `rgba(255, 214, 10, ${fade})`
+          : `rgba(245, 244, 237, ${fade * 0.7})`;
+        context.fillText(token, col.x, cy);
       }
+    }
 
-      const glowLevel = Math.min(1, Math.max(nearMouse, p.energy));
-
-      if (glowLevel > 0.08) {
-        const pGlow = context.createRadialGradient(p.x, p.y, 0, p.x, p.y, 12 + glowLevel * 10);
-        pGlow.addColorStop(0, `rgba(255, 214, 10, ${glowLevel * 0.55})`);
-        pGlow.addColorStop(1, 'rgba(255, 214, 10, 0)');
-        context.fillStyle = pGlow;
-        context.beginPath();
-        context.arc(p.x, p.y, 12 + glowLevel * 10, 0, Math.PI * 2);
-        context.fill();
-      }
-
-      context.fillStyle = glowLevel > 0.08
-        ? `rgba(255, 214, 10, ${Math.min(1, p.alpha + glowLevel * 0.78)})`
-        : `rgba(245, 244, 237, ${p.alpha})`;
-      context.beginPath();
-      context.arc(p.x, p.y, p.r + glowLevel * 1.8, 0, Math.PI * 2);
-      context.fill();
-
-      if (nearMouse > 0.08) {
-        context.beginPath();
-        context.moveTo(p.x, p.y);
-        context.lineTo(pointer.x, pointer.y);
-        context.strokeStyle = `rgba(255, 214, 10, ${nearMouse * 0.35})`;
-        context.lineWidth = 0.9;
-        context.stroke();
-      }
-
-      for (let j = i + 1; j < particles.length; j++) {
-        const q = particles[j];
-        const d = Math.hypot(p.x - q.x, p.y - q.y);
-        if (d < 175) {
-          const linkEnergy = Math.max(p.energy, q.energy);
-          context.beginPath();
-          context.moveTo(p.x, p.y);
-          context.lineTo(q.x, q.y);
-          context.strokeStyle = `rgba(255, 214, 10, ${(1 - d / 175) * (0.11 + linkEnergy * 0.65)})`;
-          context.lineWidth = 0.75 + linkEnergy * 1.35;
-          context.stroke();
-
-          /* Propagate multi-hop chain reaction pulse to neighbor */
-          if (!reduceMotion && p.energy > 0.32 && q.energy < 0.22 && q.cooldown === 0) {
-            q.cooldown = 20;
-            pulses.push({ from: p, to: q, energy: p.energy * 0.88, progress: 0 });
-          } else if (!reduceMotion && q.energy > 0.32 && p.energy < 0.22 && p.cooldown === 0) {
-            p.cooldown = 20;
-            pulses.push({ from: q, to: p, energy: q.energy * 0.88, progress: 0 });
-          }
+    /* 4. PCB Circuit Bus Traces + Streaming Data Packets */
+    for (let i = 0; i < traces.length; i++) {
+      const trace = traces[i];
+      let proximity = 0;
+      if (pointer.active) {
+        for (let s = 0; s < trace.points.length - 1; s++) {
+          const d = distanceToSeg(pointer, trace.points[s], trace.points[s + 1]);
+          proximity = Math.max(proximity, Math.max(0, 1 - d / 145));
         }
       }
-    }
-
-    /* 5. Traveling Chain-Reaction Signal Streaks (linked to live node positions) */
-    for (let i = pulses.length - 1; i >= 0; i--) {
-      const pulse = pulses[i];
-      pulse.progress += 0.11;
-      if (pulse.progress >= 1) {
-        pulse.to.energy = Math.max(pulse.to.energy, pulse.energy);
-        pulses.splice(i, 1);
-        continue;
-      }
-      const tailProgress = Math.max(0, pulse.progress - 0.3);
-      const tx = pulse.from.x + (pulse.to.x - pulse.from.x) * tailProgress;
-      const ty = pulse.from.y + (pulse.to.y - pulse.from.y) * tailProgress;
-      const px = pulse.from.x + (pulse.to.x - pulse.from.x) * pulse.progress;
-      const py = pulse.from.y + (pulse.to.y - pulse.from.y) * pulse.progress;
-      const alpha = 1 - pulse.progress * 0.35;
 
       context.beginPath();
-      context.moveTo(tx, ty);
-      context.lineTo(px, py);
-      context.strokeStyle = `rgba(255, 214, 10, ${alpha * 0.95})`;
+      trace.points.forEach((pt, idx) => (idx === 0 ? context.moveTo(pt.x, pt.y) : context.lineTo(pt.x, pt.y)));
+      context.strokeStyle = `rgba(255, 214, 10, ${0.075 + proximity * 0.36})`;
+      context.lineWidth = 1 + proximity * 0.6;
+      context.stroke();
+
+      /* Via Pad Square */
+      context.fillStyle = `rgba(255, 214, 10, ${0.18 + proximity * 0.65})`;
+      context.fillRect(trace.via.x - 2.5, trace.via.y - 2.5, 5, 5);
+
+      /* Streaming Rectangular Data Pulse */
+      const headT = reduceMotion ? 0.45 : (time * trace.speed + trace.phase) % 1;
+      const tailT = Math.max(0, headT - 0.055);
+      const a = pointAlongTrace(trace.points, tailT);
+      const b = pointAlongTrace(trace.points, headT);
+
+      context.beginPath();
+      context.moveTo(a.x, a.y);
+      context.lineTo(b.x, b.y);
+      context.strokeStyle = `rgba(255, 214, 10, ${0.55 + proximity * 0.45})`;
       context.lineWidth = 2.2;
       context.stroke();
 
-      context.fillStyle = `rgba(255, 245, 180, ${alpha})`;
-      context.beginPath();
-      context.arc(px, py, 2.4, 0, Math.PI * 2);
-      context.fill();
+      context.fillStyle = '#fff5b4';
+      context.fillRect(b.x - 2, b.y - 2, 4, 4);
+    }
+
+    /* 5. Minimal CAD Bus Cursor Bracket */
+    if (pointer.active) {
+      const x = pointer.x;
+      const y = pointer.y;
+      const s = 8;
+      context.strokeStyle = 'rgba(255, 214, 10, 0.72)';
+      context.lineWidth = 1;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+        context.beginPath();
+        context.moveTo(x + sx * s, y + sy * (s - 4));
+        context.lineTo(x + sx * s, y + sy * s);
+        context.lineTo(x + sx * (s - 4), y + sy * s);
+        context.stroke();
+      });
     }
 
     if (!reduceMotion) frame = requestAnimationFrame(drawNetwork);
@@ -422,11 +388,7 @@ const FALLBACK_PROJECTS = [
     visual: 'erp',
     featured: true,
     repoUrl: 'https://github.com/AdarshBaby2002',
-    imageUrls: [
-      { src: 'images/erp1.png', alt: 'ERP Dashboard overview' },
-      { src: 'images/erp2.png', alt: 'Inventory module' },
-      { src: 'images/erp3.png', alt: 'ERP workflow screen' }
-    ],
+    imageUrls: [],
     architecture: [
       { layer: 'Frontend', tech: 'Blazor & .NET MAUI Hybrid (Windows, Android, iOS, Web)' },
       { layer: 'Backend', tech: 'ASP.NET Core Web API (.NET) · Multi-Tenant Middleware · RBAC' },
@@ -631,6 +593,15 @@ const openProjectModal = project => {
         })
         .join('');
       modalGallery.querySelectorAll('.modal-thumb-card').forEach(btn => {
+        const imgEl = btn.querySelector('img');
+        if (imgEl) {
+          imgEl.addEventListener('error', () => {
+            btn.remove();
+            if (!modalGallery.querySelector('.modal-thumb-card')) {
+              modalGallery.hidden = true;
+            }
+          });
+        }
         btn.addEventListener('click', () => {
           openLightbox(imgs, Number(btn.dataset.thumbIndex));
         });
@@ -732,19 +703,18 @@ const renderArch = key => {
     </div>
     <div class="arch-flow">
       ${data.layers
-        .map(
-          (layer, idx) => `
+      .map(
+        (layer, idx) => `
         <div class="arch-node">
           <div class="arch-node-step">${layer.step}</div>
           <h4>${layer.name}</h4>
           <p>${layer.desc}</p>
-        </div>${
-          idx < data.layers.length - 1
+        </div>${idx < data.layers.length - 1
             ? `<div class="arch-connector" aria-hidden="true"><span class="arch-connector-proto">${layer.proto}</span><span class="arch-connector-arrow">→</span></div>`
             : ''
-        }`
-        )
-        .join('')}
+          }`
+      )
+      .join('')}
     </div>
     <div class="arch-foot">
       ${data.notes.map(n => `<span><b>✳</b> ${n}</span>`).join('')}

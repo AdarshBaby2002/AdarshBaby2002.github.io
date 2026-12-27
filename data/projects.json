@@ -18,25 +18,24 @@
       "visual": "erp",
       "featured": true,
       "repoUrl": "https://github.com/AdarshBaby2002",
-      "imageUrls": [
-        {
-          "src": "images/erp1.png",
-          "alt": "ERP Dashboard overview"
-        },
-        {
-          "src": "images/erp2.png",
-          "alt": "Inventory module"
-        },
-        {
-          "src": "images/erp3.png",
-          "alt": "ERP workflow screen"
-        }
-      ],
+      "imageUrls": [],
       "architecture": [
-        { "layer": "Frontend", "tech": "Blazor & .NET MAUI Hybrid (Windows, Android, iOS, Web)" },
-        { "layer": "Backend", "tech": "ASP.NET Core Web API (.NET) · Multi-Tenant Middleware · RBAC" },
-        { "layer": "Data Access", "tech": "Entity Framework Core · Tenant-Scoped Queries" },
-        { "layer": "Database", "tech": "PostgreSQL (Multi-Company & Multi-Branch Isolation)" }
+        {
+          "layer": "Frontend",
+          "tech": "Blazor & .NET MAUI Hybrid (Windows, Android, iOS, Web)"
+        },
+        {
+          "layer": "Backend",
+          "tech": "ASP.NET Core Web API (.NET) · Multi-Tenant Middleware · RBAC"
+        },
+        {
+          "layer": "Data Access",
+          "tech": "Entity Framework Core · Tenant-Scoped Queries"
+        },
+        {
+          "layer": "Database",
+          "tech": "PostgreSQL (Multi-Company & Multi-Branch Isolation)"
+        }
       ],
       "highlights": [
         "Multi-Tenant Architecture: Worked on tenant-isolated data structures, configurable business settings, and role-based access permissions across multiple companies and branches.",
@@ -64,10 +63,22 @@
       "repoUrl": "https://github.com/AdarshBaby2002",
       "imageUrls": [],
       "architecture": [
-        { "layer": "Frontend", "tech": ".NET MAUI Hybrid & Blazor (Desktop, Mobile, Web)" },
-        { "layer": "Backend", "tech": "ASP.NET Core Web API · JWT + RBAC · WebSockets" },
-        { "layer": "Capabilities", "tech": "OCR Text Extraction · Digital Handwriting · Record Locking" },
-        { "layer": "Database", "tech": "PostgreSQL & Microsoft SQL Server" }
+        {
+          "layer": "Frontend",
+          "tech": ".NET MAUI Hybrid & Blazor (Desktop, Mobile, Web)"
+        },
+        {
+          "layer": "Backend",
+          "tech": "ASP.NET Core Web API · JWT + RBAC · WebSockets"
+        },
+        {
+          "layer": "Capabilities",
+          "tech": "OCR Text Extraction · Digital Handwriting · Record Locking"
+        },
+        {
+          "layer": "Database",
+          "tech": "PostgreSQL & Microsoft SQL Server"
+        }
       ],
       "highlights": [
         "Built a cross-platform hospital management application for Windows, Android, iOS, and web using .NET MAUI Hybrid and Blazor.",
@@ -94,10 +105,22 @@
       "repoUrl": "https://github.com/AdarshBaby2002",
       "imageUrls": [],
       "architecture": [
-        { "layer": "Frontend", "tech": "Blazor WebAssembly (Interactive SPA Client)" },
-        { "layer": "Backend", "tech": "ASP.NET Core (.NET) · REST APIs · WebSockets" },
-        { "layer": "Cache & Session", "tech": "Redis (Session Management & Fast Lookups)" },
-        { "layer": "Database", "tech": "PostgreSQL (Persistent User & Match Data)" }
+        {
+          "layer": "Frontend",
+          "tech": "Blazor WebAssembly (Interactive SPA Client)"
+        },
+        {
+          "layer": "Backend",
+          "tech": "ASP.NET Core (.NET) · REST APIs · WebSockets"
+        },
+        {
+          "layer": "Cache & Session",
+          "tech": "Redis (Session Management & Fast Lookups)"
+        },
+        {
+          "layer": "Database",
+          "tech": "PostgreSQL (Persistent User & Match Data)"
+        }
       ],
       "highlights": [
         "Developed interactive client and API features for a real-time social and matching platform using Blazor WebAssembly and ASP.NET Core.",
@@ -122,9 +145,18 @@
       "repoUrl": "https://github.com/AdarshBaby2002",
       "imageUrls": [],
       "architecture": [
-        { "layer": "Mobile Apps", "tech": "Android (Customer Ordering & Delivery Rider Apps)" },
-        { "layer": "Admin Panel", "tech": "Laravel Web Dashboard (Menus, Orders, Dispatch)" },
-        { "layer": "Integration", "tech": "RESTful APIs & Push Notifications" }
+        {
+          "layer": "Mobile Apps",
+          "tech": "Android (Customer Ordering & Delivery Rider Apps)"
+        },
+        {
+          "layer": "Admin Panel",
+          "tech": "Laravel Web Dashboard (Menus, Orders, Dispatch)"
+        },
+        {
+          "layer": "Integration",
+          "tech": "RESTful APIs & Push Notifications"
+        }
       ],
       "highlights": [
         "Developed Android applications for customers and delivery personnel, supported by a Laravel-based administration panel.",
