@@ -69,31 +69,16 @@ if (heroArt && portraitTilt && !reduceMotion) {
   });
 }
 
-/* Interactive Hero Background Animation (Chain Reaction) */
+/* Clean Subtle Hero Background (Ambient Glow & Reactive Dot Grid) */
 const hero = document.querySelector('.hero');
 const networkCanvas = document.querySelector('.hero-network');
 if (hero && networkCanvas) {
   const context = networkCanvas.getContext('2d');
   const pointer = { x: -1000, y: -1000, targetX: -1000, targetY: -1000, active: false };
-  let particles = [];
-  let streams = [];
   let gridDots = [];
-  let pulses = [];
   let width = 0;
   let height = 0;
   let frame = 0;
-
-  const cubicAt = (p0, p1, p2, p3, t) => {
-    const u = 1 - t;
-    const tt = t * t;
-    const uu = u * u;
-    const uuu = uu * u;
-    const ttt = tt * t;
-    return {
-      x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
-      y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y
-    };
-  };
 
   const layout = () => {
     const gap = width < 620 ? 36 : 42;
@@ -103,56 +88,6 @@ if (hero && networkCanvas) {
         gridDots.push({ x, y });
       }
     }
-
-    const cols = width < 620 ? 7 : 12;
-    const rows = width < 620 ? 6 : 7;
-    const cellW = width / cols;
-    const cellH = height / rows;
-    particles = [];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const idx = r * cols + c;
-        const jx = (((idx * 37) % 100) / 100 - 0.5) * cellW * 0.65;
-        const jy = (((idx * 73) % 100) / 100 - 0.5) * cellH * 0.65;
-        particles.push({
-          x: (c + 0.5) * cellW + jx,
-          y: (r + 0.5) * cellH + jy,
-          vx: (idx % 2 === 0 ? 1 : -1) * (0.14 + (idx % 4) * 0.04),
-          vy: -0.14 - (idx % 3) * 0.05,
-          r: 1.25 + (idx % 3) * 0.6,
-          alpha: 0.22 + (idx % 4) * 0.07,
-          energy: 0,
-          cooldown: 0
-        });
-      }
-    }
-
-    streams = [
-      {
-        p0: { x: -40, y: height * 0.78 },
-        p1: { x: width * 0.28, y: height * 0.52 },
-        p2: { x: width * 0.62, y: height * 0.88 },
-        p3: { x: width + 40, y: height * 0.34 },
-        speed: 0.00014,
-        phase: 0.05
-      },
-      {
-        p0: { x: -40, y: height * 0.22 },
-        p1: { x: width * 0.34, y: height * 0.08 },
-        p2: { x: width * 0.65, y: height * 0.48 },
-        p3: { x: width + 40, y: height * 0.18 },
-        speed: 0.00011,
-        phase: 0.42
-      },
-      {
-        p0: { x: width * 0.12, y: height + 30 },
-        p1: { x: width * 0.36, y: height * 0.64 },
-        p2: { x: width * 0.74, y: height * 0.58 },
-        p3: { x: width * 0.96, y: -30 },
-        speed: 0.00012,
-        phase: 0.74
-      }
-    ];
   };
 
   const resizeNetwork = () => {
@@ -171,175 +106,36 @@ if (hero && networkCanvas) {
 
   const drawNetwork = time => {
     context.clearRect(0, 0, width, height);
-    pointer.x += (pointer.targetX - pointer.x) * 0.18;
-    pointer.y += (pointer.targetY - pointer.y) * 0.18;
+    pointer.x += (pointer.targetX - pointer.x) * 0.14;
+    pointer.y += (pointer.targetY - pointer.y) * 0.14;
 
-    /* 1. Soft Ambient Aurora + Pointer Spotlight */
-    const driftX = width * (0.68 + Math.sin(time * 0.00025) * 0.06);
-    const driftY = height * (0.45 + Math.cos(time * 0.0002) * 0.08);
+    const driftX = width * (0.68 + Math.sin(time * 0.00025) * 0.05);
+    const driftY = height * (0.45 + Math.cos(time * 0.0002) * 0.06);
     const ambient = context.createRadialGradient(driftX, driftY, 10, driftX, driftY, Math.max(width, height) * 0.48);
-    ambient.addColorStop(0, 'rgba(255, 214, 10, 0.085)');
+    ambient.addColorStop(0, 'rgba(255, 214, 10, 0.08)');
     ambient.addColorStop(0.5, 'rgba(255, 214, 10, 0.025)');
     ambient.addColorStop(1, 'rgba(11, 11, 12, 0)');
     context.fillStyle = ambient;
     context.fillRect(0, 0, width, height);
 
     if (pointer.active) {
-      const spot = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 260);
-      spot.addColorStop(0, 'rgba(255, 214, 10, 0.14)');
+      const spot = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 240);
+      spot.addColorStop(0, 'rgba(255, 214, 10, 0.11)');
       spot.addColorStop(1, 'rgba(255, 214, 10, 0)');
       context.fillStyle = spot;
       context.fillRect(0, 0, width, height);
     }
 
-    /* 2. Reactive Architectural Dot Grid */
     for (let i = 0; i < gridDots.length; i++) {
       const dot = gridDots[i];
       const dist = pointer.active ? Math.hypot(dot.x - pointer.x, dot.y - pointer.y) : 9999;
-      const influence = Math.max(0, 1 - dist / 170);
-
-      const radius = 0.85 + influence * 1.5;
+      const influence = Math.max(0, 1 - dist / 165);
+      const radius = 0.85 + influence * 1.4;
       context.fillStyle = influence > 0.02
-        ? `rgba(255, 214, 10, ${0.1 + influence * 0.6})`
+        ? `rgba(255, 214, 10, ${0.09 + influence * 0.55})`
         : 'rgba(245, 244, 237, 0.065)';
       context.beginPath();
       context.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
-      context.fill();
-    }
-
-    /* 3. Smooth Cubic Bezier Signal Streams with Comet Trails */
-    streams.forEach(stream => {
-      context.beginPath();
-      context.moveTo(stream.p0.x, stream.p0.y);
-      context.bezierCurveTo(stream.p1.x, stream.p1.y, stream.p2.x, stream.p2.y, stream.p3.x, stream.p3.y);
-      context.strokeStyle = 'rgba(255, 214, 10, 0.09)';
-      context.lineWidth = 1;
-      context.stroke();
-
-      const headT = reduceMotion ? 0.55 : (time * stream.speed + stream.phase) % 1;
-      const tailSteps = 18;
-      for (let s = 0; s < tailSteps; s++) {
-        const t1 = Math.max(0, headT - s * 0.008);
-        const t2 = Math.max(0, headT - (s + 1) * 0.008);
-        if (t1 <= t2) continue;
-        const a = cubicAt(stream.p0, stream.p1, stream.p2, stream.p3, t1);
-        const b = cubicAt(stream.p0, stream.p1, stream.p2, stream.p3, t2);
-        const fade = 1 - s / tailSteps;
-        context.beginPath();
-        context.moveTo(a.x, a.y);
-        context.lineTo(b.x, b.y);
-        context.strokeStyle = `rgba(255, 214, 10, ${fade * 0.65})`;
-        context.lineWidth = 1.2 + fade * 1.4;
-        context.stroke();
-      }
-
-      const head = cubicAt(stream.p0, stream.p1, stream.p2, stream.p3, headT);
-      const glow = context.createRadialGradient(head.x, head.y, 0, head.x, head.y, 14);
-      glow.addColorStop(0, 'rgba(255, 214, 10, 0.9)');
-      glow.addColorStop(1, 'rgba(255, 214, 10, 0)');
-      context.fillStyle = glow;
-      context.beginPath();
-      context.arc(head.x, head.y, 14, 0, Math.PI * 2);
-      context.fill();
-    });
-
-    /* 4. Cascading Chain-Reaction Constellation Particles */
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-      if (!reduceMotion) {
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.y < -12) p.y = height + 12;
-        if (p.x < -12) p.x = width + 12;
-        if (p.x > width + 12) p.x = -12;
-      }
-
-      if (p.cooldown > 0) p.cooldown--;
-      p.energy *= 0.955;
-
-      const nearMouse = pointer.active ? Math.max(0, 1 - Math.hypot(p.x - pointer.x, p.y - pointer.y) / 195) : 0;
-      if (nearMouse > 0.28 && p.cooldown === 0) {
-        p.energy = Math.max(p.energy, nearMouse);
-      }
-
-      const glowLevel = Math.min(1, Math.max(nearMouse, p.energy));
-
-      if (glowLevel > 0.08) {
-        const pGlow = context.createRadialGradient(p.x, p.y, 0, p.x, p.y, 12 + glowLevel * 10);
-        pGlow.addColorStop(0, `rgba(255, 214, 10, ${glowLevel * 0.55})`);
-        pGlow.addColorStop(1, 'rgba(255, 214, 10, 0)');
-        context.fillStyle = pGlow;
-        context.beginPath();
-        context.arc(p.x, p.y, 12 + glowLevel * 10, 0, Math.PI * 2);
-        context.fill();
-      }
-
-      context.fillStyle = glowLevel > 0.08
-        ? `rgba(255, 214, 10, ${Math.min(1, p.alpha + glowLevel * 0.78)})`
-        : `rgba(245, 244, 237, ${p.alpha})`;
-      context.beginPath();
-      context.arc(p.x, p.y, p.r + glowLevel * 1.8, 0, Math.PI * 2);
-      context.fill();
-
-      if (nearMouse > 0.08) {
-        context.beginPath();
-        context.moveTo(p.x, p.y);
-        context.lineTo(pointer.x, pointer.y);
-        context.strokeStyle = `rgba(255, 214, 10, ${nearMouse * 0.35})`;
-        context.lineWidth = 0.9;
-        context.stroke();
-      }
-
-      for (let j = i + 1; j < particles.length; j++) {
-        const q = particles[j];
-        const d = Math.hypot(p.x - q.x, p.y - q.y);
-        if (d < 175) {
-          const linkEnergy = Math.max(p.energy, q.energy);
-          context.beginPath();
-          context.moveTo(p.x, p.y);
-          context.lineTo(q.x, q.y);
-          context.strokeStyle = `rgba(255, 214, 10, ${(1 - d / 175) * (0.11 + linkEnergy * 0.65)})`;
-          context.lineWidth = 0.75 + linkEnergy * 1.35;
-          context.stroke();
-
-          /* Propagate multi-hop chain reaction pulse to neighbor */
-          if (!reduceMotion && p.energy > 0.32 && q.energy < 0.22 && q.cooldown === 0) {
-            q.cooldown = 20;
-            pulses.push({ from: p, to: q, energy: p.energy * 0.88, progress: 0 });
-          } else if (!reduceMotion && q.energy > 0.32 && p.energy < 0.22 && p.cooldown === 0) {
-            p.cooldown = 20;
-            pulses.push({ from: q, to: p, energy: q.energy * 0.88, progress: 0 });
-          }
-        }
-      }
-    }
-
-    /* 5. Traveling Chain-Reaction Signal Streaks (linked to live node positions) */
-    for (let i = pulses.length - 1; i >= 0; i--) {
-      const pulse = pulses[i];
-      pulse.progress += 0.11;
-      if (pulse.progress >= 1) {
-        pulse.to.energy = Math.max(pulse.to.energy, pulse.energy);
-        pulses.splice(i, 1);
-        continue;
-      }
-      const tailProgress = Math.max(0, pulse.progress - 0.3);
-      const tx = pulse.from.x + (pulse.to.x - pulse.from.x) * tailProgress;
-      const ty = pulse.from.y + (pulse.to.y - pulse.from.y) * tailProgress;
-      const px = pulse.from.x + (pulse.to.x - pulse.from.x) * pulse.progress;
-      const py = pulse.from.y + (pulse.to.y - pulse.from.y) * pulse.progress;
-      const alpha = 1 - pulse.progress * 0.35;
-
-      context.beginPath();
-      context.moveTo(tx, ty);
-      context.lineTo(px, py);
-      context.strokeStyle = `rgba(255, 214, 10, ${alpha * 0.95})`;
-      context.lineWidth = 2.2;
-      context.stroke();
-
-      context.fillStyle = `rgba(255, 245, 180, ${alpha})`;
-      context.beginPath();
-      context.arc(px, py, 2.4, 0, Math.PI * 2);
       context.fill();
     }
 
